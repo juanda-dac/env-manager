@@ -1,0 +1,203 @@
+@import "tailwindcss" source("./");
+
+:root {
+  color-scheme: dark;
+
+  --bg-primary: #121212;
+  --bg-secondary: #191919;
+  --bg-tertiary: #202020;
+  --bg-elevated: #262626;
+  --bg-hover: #2b2b2b;
+  --bg-active: #333333;
+
+  --text-primary: #e5e5e5;
+  --text-secondary: #a0a0a0;
+  --text-muted: #777777;
+  --text-inverse: #121212;
+
+  --border-primary: #303030;
+  --border-secondary: #262626;
+  --border-focus: #3498db;
+
+  --accent-primary: #3498db;
+  --accent-hover: #4aa8e8;
+  --accent-muted: #193b52;
+  --accent-purple: #a78bfa;
+  --accent-cyan: #67c7d4;
+
+  --success: #3fb950;
+  --success-bg: #173b27;
+  --warning: #d29922;
+  --warning-bg: #3b2d16;
+  --danger: #f85149;
+  --danger-bg: #421c1c;
+  --info: #58a6ff;
+
+  --syntax-text: #d4d4d4;
+  --syntax-variable: #e5c07b;
+
+  --overlay: rgba(0, 0, 0, 0.65);
+}
+
+/* Van aquí y no en :root para evitar referencias circulares: Tailwind ya los
+   publica en :root con los mismos nombres que define DESIGN.md. */
+@theme static {
+  --radius-*: initial;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+
+  --shadow-*: initial;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.4);
+
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-white: #ffffff;
+
+  --color-canvas: var(--bg-primary);
+  --color-panel: var(--bg-secondary);
+  --color-card: var(--bg-tertiary);
+  --color-elevated: var(--bg-elevated);
+  --color-hover: var(--bg-hover);
+  --color-active: var(--bg-active);
+
+  --color-fg: var(--text-primary);
+  --color-fg-secondary: var(--text-secondary);
+  --color-fg-muted: var(--text-muted);
+  --color-fg-inverse: var(--text-inverse);
+
+  --color-line: var(--border-primary);
+  --color-line-subtle: var(--border-secondary);
+  --color-focus: var(--border-focus);
+
+  --color-accent: var(--accent-primary);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-muted: var(--accent-muted);
+  --color-accent-purple: var(--accent-purple);
+  --color-accent-cyan: var(--accent-cyan);
+
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-info: var(--info);
+
+  --color-syntax-text: var(--syntax-text);
+  --color-syntax-variable: var(--syntax-variable);
+
+  --color-overlay: var(--overlay);
+
+  --text-*: initial;
+  --text-page: 24px;
+  --text-page--line-height: 32px;
+  --text-section: 18px;
+  --text-section--line-height: 26px;
+  --text-title: 15px;
+  --text-title--line-height: 22px;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-meta: 13px;
+  --text-meta--line-height: 18px;
+  --text-label: 12px;
+  --text-label--line-height: 16px;
+  --text-tiny: 11px;
+  --text-tiny--line-height: 14px;
+}
+
+@utility transition-ui {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-body text-fg antialiased;
+  }
+
+  ::selection {
+    background: var(--accent-muted);
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--border-focus);
+    outline-offset: 1px;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md px-3 text-body font-medium whitespace-nowrap transition-ui select-none;
+    @apply disabled:pointer-events-none disabled:opacity-45;
+  }
+  .btn-primary {
+    @apply bg-accent text-white hover:bg-accent-hover;
+  }
+  .btn-secondary {
+    @apply border border-line bg-elevated text-fg hover:bg-hover active:bg-active;
+  }
+  .btn-ghost {
+    @apply bg-transparent text-fg-secondary hover:bg-hover hover:text-fg active:bg-active;
+  }
+  .btn-icon {
+    @apply inline-flex size-7 shrink-0 items-center justify-center rounded-sm text-fg-secondary transition-ui;
+    @apply hover:bg-hover hover:text-fg active:bg-active disabled:pointer-events-none disabled:opacity-45;
+  }
+  .btn-icon-danger {
+    @apply hover:bg-danger-bg hover:text-danger;
+  }
+  .btn-icon-success {
+    @apply hover:bg-success-bg hover:text-success;
+  }
+  .input {
+    @apply h-9 w-full rounded-md border border-line bg-panel px-3 text-body text-fg transition-ui;
+    @apply placeholder:text-fg-muted focus:border-focus focus:ring-1 focus:ring-focus/30 focus:outline-none;
+  }
+  .input-sm {
+    @apply h-7 rounded-sm px-2 font-mono text-meta;
+  }
+  .label {
+    @apply block text-label font-medium text-fg-secondary;
+  }
+  .panel {
+    @apply rounded-lg border border-line bg-panel;
+  }
+  .data-table {
+    @apply w-full border-collapse text-left;
+  }
+  .data-table > thead > tr > th {
+    @apply h-8 border-b border-line-subtle bg-panel px-3 text-label font-medium text-fg-secondary;
+  }
+  .data-table > tbody > tr.data-row {
+    @apply bg-canvas transition-ui hover:bg-card;
+  }
+  .data-table > tbody > tr.data-row + tr,
+  .data-table > tbody > tr + tr.data-row {
+    @apply border-t border-line-subtle;
+  }
+  .data-table > tbody > tr > td {
+    @apply h-9 px-3;
+  }
+  .badge {
+    @apply inline-flex h-5 items-center rounded-sm px-1.5 text-tiny font-medium;
+  }
+  .badge-warning {
+    @apply bg-warning-bg text-warning;
+  }
+  .badge-neutral {
+    @apply bg-elevated text-fg-secondary;
+  }
+  .icon {
+    @apply size-4 shrink-0;
+  }
+}

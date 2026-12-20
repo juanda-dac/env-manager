@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'"
+    />
+    <title>Env Manager</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./renderer.js"></script>
+  </head>
+  <body class="h-screen">
+    <div class="flex h-full flex-col">
+      <header class="flex h-14 shrink-0 items-center justify-between border-b border-line bg-panel px-5">
+        <div class="flex items-baseline gap-3">
+          <h1 class="text-title font-semibold">Env Manager</h1>
+          <span class="text-meta text-fg-secondary">Archivos .env de tus proyectos</span>
+        </div>
+        <button id="new-project-btn" type="button" class="btn btn-primary">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          Nuevo proyecto
+        </button>
+      </header>
+
+      <main class="flex-1 overflow-auto p-5">
+        <div class="mb-3 flex items-center gap-2">
+          <h2 class="text-section font-semibold">Proyectos</h2>
+          <span id="projects-count" class="badge badge-neutral"></span>
+        </div>
+        <div class="overflow-hidden rounded-lg border border-line">
+          <table class="data-table table-fixed">
+            <colgroup>
+              <col class="w-11" />
+              <col class="w-[28%]" />
+              <col />
+              <col class="w-14" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th></th>
+                <th>Nombre</th>
+                <th>Ruta</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="projects-body"></tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+
+    <dialog
+      id="new-project-dialog"
+      class="m-auto w-full max-w-lg rounded-lg border border-line bg-card p-0 text-fg shadow-lg backdrop:bg-overlay"
+      aria-labelledby="new-project-title"
+    >
+      <form id="new-project-form" method="dialog">
+        <div class="border-b border-line px-5 py-4">
+          <h2 id="new-project-title" class="text-title font-semibold">Nuevo proyecto</h2>
+        </div>
+
+        <div class="space-y-4 px-5 py-5">
+          <div class="space-y-1.5">
+            <label for="project-path" class="label">Ruta del proyecto</label>
+            <input
+              id="project-path"
+              name="path"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="/Users/tu-usuario/proyectos/mi-app"
+              class="input font-mono text-meta"
+            />
+            <div id="path-feedback" class="min-h-4 text-label"></div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="project-name" class="label">Nombre</label>
+            <input id="project-name" name="name" type="text" autocomplete="off" class="input" />
+          </div>
+
+          <div id="form-error" hidden class="flex items-start gap-2 rounded-md bg-danger-bg px-3 py-2 text-meta text-danger" role="alert"></div>
+        </div>
+
+        <div class="flex justify-end gap-2 border-t border-line px-5 py-3">
+          <button type="button" class="btn btn-secondary" data-close-dialog>Cancelar</button>
+          <button id="save-btn" type="submit" disabled class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
