@@ -40,6 +40,24 @@ Repeated several times a day across many projects, that time adds up.
 - **Duplicate keys.** If a key is defined more than once, its effective value (the last definition) is shown and edited.
 - **Everything stays local.** The project list is stored in a SQLite database inside the application's data directory. No external service is contacted.
 
+## Screenshots
+
+**1. Register a project.** Enter the project path; the app detects its environment files and suggests a name.
+
+![Registering a new project](screenshots/sc-001.png)
+
+**2. Browse its environment files.** Each registered project lists the `.env` files found in its root and how many variables each one has.
+
+![Project with its detected environment files](screenshots/sc-002.png)
+
+**3. View the variables of a file.** Expand a file to see its variables and their values.
+
+![Variables of a .env file](screenshots/sc-003.png)
+
+**4. Edit a value in place.** Change the value and confirm; it is saved directly to the original file.
+
+![Editing a variable's value](screenshots/sc-004.png)
+
 ## Installation
 
 Every [release](https://github.com/juanda-dac/env-manager/releases) automatically publishes the installers for each platform. Download the one for your system from the latest release:
