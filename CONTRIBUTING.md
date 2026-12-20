@@ -36,10 +36,14 @@ npm run dev
 
 `npm run dev` builds in watch mode and restarts the app when changes are detected.
 
+## Target branch
+
+All pull requests **must target the `development` branch**. Pull requests opened against `main` will not be merged; `main` only receives changes from `development` when a release is prepared.
+
 ## Workflow
 
 1. Fork the repository.
-2. Create a branch from `main` with a descriptive name:
+2. Create a branch from `development` with a descriptive name:
    - `feat/<description>` for new features.
    - `fix/<description>` for bug fixes.
    - `docs/<description>` for documentation.
@@ -50,7 +54,7 @@ npm run dev
    npm run build
    ```
 5. Test the change manually with `npm start`, especially if it affects reading or writing `.env` files.
-6. Open a pull request against `main`.
+6. Open a pull request against `development`.
 
 ## Commit messages
 
@@ -107,6 +111,7 @@ The entire interface must follow [DESIGN.md](DESIGN.md): use the centralized des
 
 A good pull request:
 
+- Targets the `development` branch.
 - Solves a single problem or adds a single feature.
 - Links the related issue (`Closes #123`).
 - Explains what changes and why.
