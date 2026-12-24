@@ -17,10 +17,13 @@
           <h1 class="text-title font-semibold">Env Manager</h1>
           <span class="text-meta text-fg-secondary">Archivos .env de tus proyectos</span>
         </div>
-        <button id="new-project-btn" type="button" class="btn btn-primary">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-          Nuevo proyecto
-        </button>
+        <div class="flex items-center gap-3">
+          <div id="update-status" class="flex items-center" aria-live="polite"></div>
+          <button id="new-project-btn" type="button" class="btn btn-primary">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            Nuevo proyecto
+          </button>
+        </div>
       </header>
 
       <main class="flex-1 overflow-auto p-5">

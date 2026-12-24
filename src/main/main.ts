@@ -2,6 +2,7 @@ import { app, BrowserWindow } from 'electron';
 import path from 'node:path';
 import { closeDb } from './db';
 import { registerIpcHandlers } from './ipc';
+import { initUpdater } from './updater';
 
 const createWindow = (): void => {
   const win = new BrowserWindow({
@@ -25,6 +26,7 @@ const createWindow = (): void => {
 app.whenReady().then(() => {
   registerIpcHandlers();
   createWindow();
+  initUpdater();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
