@@ -35,6 +35,9 @@
 
   --syntax-text: #d4d4d4;
   --syntax-variable: #e5c07b;
+  --syntax-keyword: #c792ea;
+  --syntax-string: #a5d6ff;
+  --syntax-comment: #8b949e;
 
   --overlay: rgba(0, 0, 0, 0.65);
 }
@@ -93,6 +96,9 @@
 
   --color-syntax-text: var(--syntax-text);
   --color-syntax-variable: var(--syntax-variable);
+  --color-syntax-keyword: var(--syntax-keyword);
+  --color-syntax-string: var(--syntax-string);
+  --color-syntax-comment: var(--syntax-comment);
 
   --color-overlay: var(--overlay);
 
@@ -199,5 +205,85 @@
   }
   .icon {
     @apply size-4 shrink-0;
+  }
+
+  .segmented {
+    @apply inline-flex items-center gap-0.5 rounded-md border border-line bg-canvas p-0.5;
+  }
+  .segmented-option {
+    @apply flex cursor-pointer;
+  }
+  .segmented-face {
+    @apply flex h-6 w-7 items-center justify-center rounded-sm text-fg-muted transition-ui;
+    @apply hover:bg-hover hover:text-fg-secondary;
+    @apply peer-checked:bg-active peer-checked:text-fg peer-checked:shadow-sm;
+    @apply peer-focus-visible:outline-1 peer-focus-visible:outline-focus;
+  }
+
+  .code-editor {
+    --editor-line: 20px;
+    --editor-pad-y: 8px;
+    --editor-pad-x: 12px;
+    @apply flex overflow-hidden rounded-md border border-line bg-canvas font-mono text-meta transition-ui;
+    @apply focus-within:border-focus;
+  }
+  .code-editor-gutter {
+    @apply shrink-0 overflow-hidden border-r border-line-subtle bg-panel text-right text-fg-muted select-none;
+    min-width: 3rem;
+    padding: var(--editor-pad-y) 10px;
+    line-height: var(--editor-line);
+    white-space: pre;
+  }
+  .code-editor-area {
+    @apply relative min-w-0 flex-1 overflow-hidden;
+    height: calc(var(--rows, 10) * var(--editor-line) + 2 * var(--editor-pad-y));
+  }
+  .code-editor-highlight,
+  .code-editor-input {
+    @apply absolute inset-0 m-0 border-0;
+    padding: var(--editor-pad-y) var(--editor-pad-x);
+    font: inherit;
+    line-height: var(--editor-line);
+    letter-spacing: normal;
+    white-space: pre;
+    tab-size: 4;
+  }
+  .code-editor-highlight {
+    @apply pointer-events-none overflow-hidden text-syntax-text;
+  }
+  .code-editor-input {
+    @apply resize-none overflow-auto bg-transparent text-transparent outline-none;
+    caret-color: var(--text-primary);
+  }
+  .code-editor-input::selection {
+    background: color-mix(in srgb, var(--accent-primary) 35%, transparent);
+  }
+  .code-editor-probe {
+    @apply invisible absolute whitespace-pre;
+  }
+  .tok-key {
+    @apply text-syntax-variable;
+  }
+  .tok-keyword {
+    @apply text-syntax-keyword;
+  }
+  .tok-value {
+    @apply text-syntax-string;
+  }
+  .tok-comment {
+    @apply text-syntax-comment;
+  }
+
+  .completion {
+    @apply absolute top-0 left-0 z-10 max-h-40 min-w-56 overflow-y-auto rounded-md border border-line bg-elevated py-1 shadow-md;
+  }
+  .completion-item {
+    @apply flex h-7 cursor-pointer items-center justify-between gap-4 px-2 text-fg;
+  }
+  .completion-item[aria-selected="true"] {
+    @apply bg-active;
+  }
+  .completion-detail {
+    @apply shrink-0 font-sans text-tiny text-fg-muted;
   }
 }

@@ -39,12 +39,20 @@ export async function loadProjects(): Promise<void> {
   }
 }
 
+/** Pide confirmación una sola vez si alguno de los paneles tiene cambios sin guardar. */
+function confirmDiscardAll(panels: VariablesPanel[]): boolean {
+  const dirty = panels.filter((p) => p.hasUnsavedChanges());
+  return dirty.length === 0 || (dirty.length === 1 ? dirty[0]!.confirmDiscard() : confirm('Hay archivos con cambios sin guardar. ¿Descartarlos?'));
+}
+
 function renderProjectRows(project: Project): HTMLTableRowElement[] {
+  const panels: VariablesPanel[] = [];
   const detailContainer = el('div', { class: 'py-3 pr-3 pl-11' });
   const detailRow = el('tr', { class: 'bg-panel' }, [el('td', { class: 'p-0!', attrs: { colspan: '4' } }, [detailContainer])]);
   detailRow.hidden = true;
 
   const remove = async () => {
+    if (!confirmDiscardAll(panels)) return;
     if (!confirm(`¿Eliminar "${project.name}" de la lista?\nLos archivos del proyecto no se tocan.`)) return;
     const res = await api.deleteProject(project.id);
     if (!res.ok) alert(res.error);
@@ -52,7 +60,12 @@ function renderProjectRows(project: Project): HTMLTableRowElement[] {
   };
 
   const row = el('tr', { class: 'data-row group' }, [
-    el('td', {}, [toggleButton(detailRow, project.name, () => void loadEnvFiles(project, detailContainer))]),
+    el('td', {}, [toggleButton(
+        detailRow,
+        project.name,
+        () => void loadEnvFiles(project, detailContainer, panels),
+        () => confirmDiscardAll(panels),
+      )]),
     el('td', { class: 'font-medium' }, [
       el('span', { class: 'flex items-center gap-2' }, [icon('folder', 'icon text-fg-secondary'), project.name]),
     ]),
@@ -67,7 +80,8 @@ function renderProjectRows(project: Project): HTMLTableRowElement[] {
   return [row, detailRow];
 }
 
-async function loadEnvFiles(project: Project, container: HTMLElement): Promise<void> {
+async function loadEnvFiles(project: Project, container: HTMLElement, panels: VariablesPanel[]): Promise<void> {
+  panels.length = 0;
   container.replaceChildren(statusText('Cargando…'));
   const res = await api.listEnvFiles(project.id);
 
@@ -90,10 +104,11 @@ async function loadEnvFiles(project: Project, container: HTMLElement): Promise<v
     const panel = new VariablesPanel(project, file.name, varsContainer, (n) => {
       countCell.textContent = variableCountText(n);
     });
+    panels.push(panel);
 
     body.append(
       el('tr', { class: 'data-row' }, [
-        el('td', {}, [toggleButton(detailRow, file.name, () => void panel.load())]),
+        el('td', {}, [toggleButton(detailRow, file.name, () => void panel.load(), () => panel.confirmDiscard())]),
         el('td', { class: 'font-mono text-meta' }, [
           el('span', { class: 'flex items-center gap-2' }, [icon('file', 'icon text-fg-secondary'), file.name]),
         ]),

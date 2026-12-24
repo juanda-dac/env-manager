@@ -43,6 +43,7 @@ const ICONS = {
   trash:
     '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
+  key: '<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/>',
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   'refresh-cw':
     '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
@@ -87,9 +88,15 @@ export function iconButton(
 
 /**
  * Botón "+"/"−" que alterna una fila de detalle. `onExpand` se ejecuta cada
- * vez que se abre, para recargar el contenido desde disco.
+ * vez que se abre, para recargar el contenido desde disco; si `beforeCollapse`
+ * devuelve false, la fila no se pliega.
  */
-export function toggleButton(detailRow: HTMLTableRowElement, label: string, onExpand: () => void) {
+export function toggleButton(
+  detailRow: HTMLTableRowElement,
+  label: string,
+  onExpand: () => void,
+  beforeCollapse: () => boolean = () => true,
+) {
   const btn = el('button', {
     class: 'btn-icon size-6',
     attrs: { type: 'button', 'aria-expanded': 'false', 'aria-label': `Desplegar ${label}`, title: 'Desplegar' },
@@ -97,6 +104,7 @@ export function toggleButton(detailRow: HTMLTableRowElement, label: string, onEx
   btn.append(icon('square-plus'));
   btn.addEventListener('click', () => {
     const expanded = detailRow.hidden === true;
+    if (!expanded && !beforeCollapse()) return;
     detailRow.hidden = !expanded;
     btn.replaceChildren(icon(expanded ? 'square-minus' : 'square-plus'));
     btn.setAttribute('aria-expanded', String(expanded));
@@ -118,4 +126,55 @@ export function errorBanner(text: string) {
     icon('alert-circle', 'icon mt-px'),
     el('span', { text }),
   ]);
+}
+
+export interface SegmentOption<T extends string> {
+  value: T;
+  icon: IconName;
+  label: string;
+}
+
+let segmentedCounter = 0;
+
+/**
+ * Interruptor segmentado construido con radios del mismo grupo: solo una
+ * opción puede estar activa y se navega con las flechas del teclado.
+ * `select` cambia la opción activa sin disparar `onChange`.
+ */
+export function segmentedControl<T extends string>(
+  label: string,
+  options: SegmentOption<T>[],
+  selected: T,
+  onChange: (value: T) => void,
+) {
+  const name = `segmented-${++segmentedCounter}`;
+  const inputs = new Map<T, HTMLInputElement>();
+  const element = el('div', { class: 'segmented', attrs: { role: 'radiogroup', 'aria-label': label } });
+
+  for (const option of options) {
+    const input = el('input', {
+      class: 'peer sr-only',
+      attrs: { type: 'radio', name, value: option.value, 'aria-label': option.label },
+    });
+    input.checked = option.value === selected;
+    input.addEventListener('change', () => {
+      if (input.checked) onChange(option.value);
+    });
+    inputs.set(option.value, input);
+
+    element.append(
+      el('label', { class: 'segmented-option', attrs: { title: option.label } }, [
+        input,
+        el('span', { class: 'segmented-face' }, [icon(option.icon)]),
+      ]),
+    );
+  }
+
+  return {
+    element,
+    select(value: T) {
+      const input = inputs.get(value);
+      if (input) input.checked = true;
+    },
+  };
 }

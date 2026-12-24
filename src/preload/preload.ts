@@ -18,6 +18,8 @@ const api: EnvManagerApi = {
   updateEnvVariable: (input) => ipcRenderer.invoke('env:update', input),
   addEnvVariable: (input) => ipcRenderer.invoke('env:add', input),
   deleteEnvVariable: (input) => ipcRenderer.invoke('env:delete', input),
+  readEnvRaw: (projectId, fileName) => ipcRenderer.invoke('env:readRaw', projectId, fileName),
+  writeEnvRaw: (input) => ipcRenderer.invoke('env:writeRaw', input),
 };
 
 contextBridge.exposeInMainWorld('envManager', api);
