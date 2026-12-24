@@ -1,4 +1,4 @@
-import type { EnvLine, EnvVariableLine, ParsedEnv } from '../shared/types';
+import type { EnvLine, EnvVariableLine, ParsedEnv } from './types';
 
 /**
  * Parsea el contenido textual de un archivo .env preservando cada línea
