@@ -234,6 +234,24 @@ Table rows should be compact and easy to scan.
 - Border radius: `8px`.
 - Overlay: `rgba(0, 0, 0, 0.65)`.
 
+### Segmented control
+
+Used to switch between mutually exclusive views (for example, variables view and text editor). Built with native radio buttons of the same group, visually hidden but keyboard accessible.
+
+- Container: background `#121212`, border `1px solid #303030`, radius `6px`, padding `2px`.
+- Option: icon only (16px) with tooltip, `24px` high, radius `4px`.
+- Inactive option: icon `#777777`; on hover, background `#2B2B2B`.
+- Selected option: background `#333333`, icon `#E5E5E5`, `--shadow-sm`.
+- Keyboard focus: `1px` outline in `#3498DB`.
+
+### Autocomplete list
+
+- Background: `#262626`.
+- Border: `1px solid #303030`.
+- Border radius: `6px`, `--shadow-md`.
+- Items: monospace, `28px` high; selected item background `#333333`.
+- Secondary detail (for example, the source file): 11px, `#777777`.
+
 ---
 
 ## 6. Code Editor Styling
@@ -253,6 +271,14 @@ For code editors, use a dark syntax highlighting palette.
 | Operators | `#D4D4D4` |
 
 Use monospace fonts and preserve sufficient contrast between syntax categories.
+
+These colors are available as the `--syntax-text`, `--syntax-variable`, `--syntax-keyword`, `--syntax-string` and `--syntax-comment` tokens.
+
+Editor layout:
+
+- Border `1px solid #303030`, radius `6px`; the border turns `#3498DB` while the editor has focus.
+- Line numbers in a gutter with background `#191919`, text `#777777` and a `1px solid #262626` right border.
+- Line height `20px`, no line wrapping (horizontal scroll instead).
 
 ---
 

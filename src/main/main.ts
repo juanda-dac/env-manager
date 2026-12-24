@@ -19,7 +19,7 @@ const createWindow = (): void => {
     },
   });
 
-  win.loadFile(path.join(__dirname, '../renderer/index.html'));
+  win.loadFile(path.join(__dirname, '../../web/renderer/index.html'));
 };
 
 app.whenReady().then(() => {

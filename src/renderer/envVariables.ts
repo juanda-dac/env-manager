@@ -1,16 +1,51 @@
+import { parseEnv } from '../shared/envParser.js';
 import type { EnvVariableView, Project, Result } from '../shared/types';
-import { el, errorBanner, icon, iconButton, statusText } from './dom.js';
+import { el, errorBanner, icon, iconButton, segmentedControl, statusText } from './dom.js';
+import { envKeyAutocomplete, highlightEnv } from './editor/envLanguage.js';
+import { IS_MAC, keymap, toggleComment } from './editor/features.js';
+import { TextEditor } from './editor/textEditor.js';
 
 const api = window.envManager;
 const KEY_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const MOD = IS_MAC ? '⌘' : 'Ctrl+';
+
+type Mode = 'variables' | 'raw';
+
+/** El textarea trabaja siempre con `\n`; al guardar se restaura el salto original. */
+const toEditorText = (content: string) => content.replace(/\r\n?/g, '\n');
+const toFileText = (text: string, eol: string) => (eol === '\n' ? text : text.replace(/\n/g, eol));
 
 /**
- * Subtabla `Variable | Valor` de un archivo .env, con edición en línea,
- * alta y borrado. Cada cambio se escribe en disco desde el proceso main
- * (parseEnv → setEnv/deleteEnv → serializeEnv), y la tabla se repinta con
- * el estado que devuelve.
+ * Sección de variables de un archivo .env, con dos modos:
+ * - Variables: subtabla `Variable | Valor` con edición en línea, alta y
+ *   borrado. Cada cambio se escribe en disco desde el proceso main
+ *   (parseEnv → setEnv/deleteEnv → serializeEnv).
+ * - Texto plano: editor del contenido completo del archivo.
  */
 export class VariablesPanel {
+  private mode: Mode = 'variables';
+  private readonly body = el('div');
+  private readonly modeToggle = segmentedControl<Mode>(
+    'Modo de edición',
+    [
+      { value: 'raw', icon: 'pencil', label: 'Editar como texto' },
+      { value: 'variables', icon: 'key', label: 'Editar variables' },
+    ],
+    'variables',
+    (mode) => void this.switchMode(mode),
+  );
+  private readonly toolbar = el('div', { class: 'mb-2 flex items-center justify-between gap-3' });
+  private readonly modeLabel = el('span', { class: 'text-label font-medium text-fg-secondary' });
+
+  private editor: TextEditor | null = null;
+  private raw: { baseline: string; eol: string } | null = null;
+  private rawError: string | null = null;
+  private rawBusy = false;
+  private readonly rawErrorSlot = el('div');
+  private readonly rawStatus = el('span', { class: 'text-tiny text-fg-muted' });
+  private readonly saveButton = el('button', { class: 'btn btn-primary h-8 text-meta', text: 'Guardar', attrs: { type: 'button' } });
+  private readonly discardButton = el('button', { class: 'btn btn-secondary h-8 text-meta', text: 'Descartar', attrs: { type: 'button' } });
+
   private vars: EnvVariableView[] = [];
   private editingKey: string | null = null;
   private adding = false;
@@ -24,22 +59,149 @@ export class VariablesPanel {
     private readonly fileName: string,
     private readonly container: HTMLElement,
     private readonly onCountChange: (count: number) => void,
-  ) {}
+  ) {
+    this.toolbar.append(this.modeLabel, this.modeToggle.element);
+    this.saveButton.addEventListener('click', () => void this.saveRaw());
+    this.discardButton.addEventListener('click', () => void this.discardRaw());
+  }
 
+  /** Carga el modo variables desde disco (se llama cada vez que se despliega el archivo). */
   async load(): Promise<void> {
+    this.closeEditor();
+    this.setMode('variables');
     this.editingKey = null;
     this.adding = false;
     this.error = null;
-    this.container.replaceChildren(statusText('Cargando…'));
+    this.container.replaceChildren(this.toolbar, this.body);
+    this.body.replaceChildren(statusText('Cargando…'));
 
     const res = await api.readEnvFile(this.project.id, this.fileName);
+    if (this.mode !== 'variables') return;
     if (!res.ok) {
-      this.container.replaceChildren(errorBanner(res.error));
+      this.body.replaceChildren(errorBanner(res.error));
       return;
     }
     this.vars = res.data;
     this.onCountChange(this.vars.length);
     this.render();
+  }
+
+  hasUnsavedChanges(): boolean {
+    return !!this.editor && !!this.raw && this.editor.value !== toEditorText(this.raw.baseline);
+  }
+
+  /** Pide confirmación si hay cambios sin guardar. Devuelve true si se puede continuar. */
+  confirmDiscard(): boolean {
+    return !this.hasUnsavedChanges() || confirm(`Hay cambios sin guardar en ${this.fileName}. ¿Descartarlos?`);
+  }
+
+  private setMode(mode: Mode) {
+    this.mode = mode;
+    this.modeToggle.select(mode);
+    this.modeLabel.textContent = mode === 'raw' ? 'Texto plano' : 'Variables';
+  }
+
+  private async switchMode(mode: Mode) {
+    if (mode === this.mode) return;
+    if (mode === 'variables') {
+      if (!this.confirmDiscard()) {
+        this.modeToggle.select('raw');
+        return;
+      }
+      await this.load();
+    } else {
+      await this.openRaw();
+    }
+  }
+
+  private async openRaw() {
+    this.closeEditor();
+    this.setMode('raw');
+    this.rawError = null;
+    this.body.replaceChildren(statusText('Cargando…'));
+
+    const res = await api.readEnvRaw(this.project.id, this.fileName);
+    if (this.mode !== 'raw') return;
+    if (!res.ok) {
+      this.body.replaceChildren(errorBanner(res.error));
+      return;
+    }
+
+    this.raw = { baseline: res.data.content, eol: parseEnv(res.data.content).eol };
+    this.editor = new TextEditor({
+      value: toEditorText(res.data.content),
+      ariaLabel: `Contenido de ${this.fileName}`,
+      highlight: highlightEnv,
+      features: [
+        envKeyAutocomplete(res.data.suggestions),
+        toggleComment('#'),
+        keymap({ 'Mod-s': () => void this.saveRaw() }),
+      ],
+      onChange: () => this.updateRawFooter(),
+    });
+
+    const hint = el('span', {
+      class: 'text-tiny text-fg-muted',
+      text: `${MOD}S guardar · ${MOD}/ comentar · Ctrl+Espacio sugerencias`,
+    });
+    this.body.replaceChildren(
+      this.editor.root,
+      el('div', { class: 'mt-2 flex flex-col gap-2' }, [
+        this.rawErrorSlot,
+        el('div', { class: 'flex items-center justify-between gap-3' }, [
+          el('div', { class: 'flex items-center gap-3' }, [hint, this.rawStatus]),
+          el('div', { class: 'flex gap-2' }, [this.discardButton, this.saveButton]),
+        ]),
+      ]),
+    );
+    this.updateRawFooter();
+    this.editor.focus();
+  }
+
+  private closeEditor() {
+    this.editor?.destroy();
+    this.editor = null;
+    this.raw = null;
+    this.rawError = null;
+  }
+
+  private updateRawFooter() {
+    const dirty = this.hasUnsavedChanges();
+    this.saveButton.disabled = !dirty || this.rawBusy;
+    this.discardButton.disabled = (!dirty && !this.rawError) || this.rawBusy;
+    this.rawStatus.textContent = this.rawBusy ? 'Guardando…' : dirty ? '● Cambios sin guardar' : '';
+    this.rawErrorSlot.replaceChildren(...(this.rawError ? [errorBanner(this.rawError)] : []));
+  }
+
+  private async saveRaw() {
+    if (!this.editor || !this.raw || this.rawBusy || !this.hasUnsavedChanges()) return;
+
+    const content = toFileText(this.editor.value, this.raw.eol);
+    this.rawBusy = true;
+    this.updateRawFooter();
+
+    const res = await api.writeEnvRaw({
+      projectId: this.project.id,
+      fileName: this.fileName,
+      content,
+      expectedContent: this.raw.baseline,
+    });
+    this.rawBusy = false;
+
+    if (res.ok) {
+      this.raw.baseline = content;
+      this.rawError = null;
+      this.vars = res.data;
+      this.onCountChange(res.data.length);
+    } else {
+      this.rawError = res.error;
+    }
+    this.updateRawFooter();
+  }
+
+  private async discardRaw() {
+    if (this.hasUnsavedChanges() && !confirm('¿Descartar los cambios y cargar el archivo desde disco?')) return;
+    await this.openRaw();
   }
 
   private target(key: string) {
@@ -167,12 +329,12 @@ export class VariablesPanel {
     );
     addButton.disabled = this.adding || this.busy;
 
-    this.container.replaceChildren(
+    this.body.replaceChildren(
       el('div', { class: 'overflow-hidden rounded-md border border-line' }, [table]),
       el('div', { class: 'mt-2 flex flex-col gap-2' }, [this.error && errorBanner(this.error), el('div', {}, [addButton])]),
     );
 
-    this.container.querySelector<HTMLInputElement>('input[data-autofocus]')?.focus();
+    this.body.querySelector<HTMLInputElement>('input[data-autofocus]')?.focus();
   }
 
   private keyCell(v: EnvVariableView) {
