@@ -19,7 +19,7 @@ export interface PathValidation {
   folderName: string;
   /** Archivos .env / .env.* encontrados (excluye .env.example). */
   envFiles: string[];
-  /** Si existe .env.example (se usará como plantilla más adelante). */
+  /** Si existe .env.example (plantilla: solo se lee para sugerir claves). */
   hasExample: boolean;
 }
 
@@ -85,6 +85,31 @@ export interface EnvManagerApi {
   addEnvVariable(input: EnvVariableTarget & { value: string }): Promise<Result<EnvVariableView[]>>;
   /** Elimina todas las definiciones de la variable. */
   deleteEnvVariable(input: EnvVariableTarget): Promise<Result<EnvVariableView[]>>;
+  /** Contenido textual del archivo y claves sugeridas para el autocompletado. */
+  readEnvRaw(projectId: number, fileName: string): Promise<Result<EnvRawFile>>;
+  /**
+   * Sobrescribe el archivo con `content`. Si el contenido en disco ya no es
+   * `expectedContent`, se rechaza para no pisar cambios externos.
+   */
+  writeEnvRaw(input: WriteEnvRawInput): Promise<Result<EnvVariableView[]>>;
+}
+
+export interface EnvKeySuggestion {
+  key: string;
+  /** Archivo del que procede la clave (p. ej. `.env.example`). */
+  source: string;
+}
+
+export interface EnvRawFile {
+  content: string;
+  suggestions: EnvKeySuggestion[];
+}
+
+export interface WriteEnvRawInput {
+  projectId: number;
+  fileName: string;
+  content: string;
+  expectedContent: string;
 }
 
 export interface EnvVariableTarget {

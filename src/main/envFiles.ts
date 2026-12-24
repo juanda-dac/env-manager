@@ -73,6 +73,15 @@ export async function readEnvFileContent(projectPath: string, fileName: string):
   return fs.readFile(await resolveEnvFile(projectPath, fileName), 'utf8');
 }
 
+/** Contenido de `.env.example`, o null si el proyecto no lo tiene. */
+export async function readEnvTemplate(projectPath: string): Promise<string | null> {
+  try {
+    return await fs.readFile(path.join(projectPath, ENV_TEMPLATE_FILE), 'utf8');
+  } catch {
+    return null;
+  }
+}
+
 /** Sobrescribe el archivo en su sitio (conserva permisos, p. ej. 600). */
 export async function writeEnvFileContent(projectPath: string, fileName: string, content: string): Promise<void> {
   await fs.writeFile(await resolveEnvFile(projectPath, fileName), content, 'utf8');

@@ -31,12 +31,16 @@ Repeated several times a day across many projects, that time adds up.
    - change the value of a variable,
    - add a new variable,
    - delete a variable.
+4. **Edit as plain text.** Each file has a toggle to switch between the variables view (key icon) and a text editor (pencil icon). The editor highlights the syntax, suggests keys from `.env.example` and from the project's other `.env` files, and supports these shortcuts:
+   - `Cmd/Ctrl + S`: save.
+   - `Cmd/Ctrl + /`: comment or uncomment the selected lines.
+   - `Ctrl + Space`: show key suggestions.
 
 ### Key details
 
 - **Your files remain the source of truth.** Env Manager does not copy or sync values: it reads and writes each project's `.env` files directly.
-- **Existing formatting is preserved.** Comments, blank lines, quotes, line endings and variable order are kept intact. Only the line you change is modified.
-- **Protection against external changes.** If a variable's value changed on disk (for example, from your editor) after you opened it in Env Manager, the edit is rejected instead of overwriting that change.
+- **Existing formatting is preserved.** Comments, blank lines, quotes, line endings and variable order are kept intact. In the variables view, only the line you change is modified; the text editor saves exactly what you write, keeping the file's line endings.
+- **Protection against external changes.** If a variable's value, or the file open in the text editor, changed on disk (for example, from your editor) after you opened it in Env Manager, the save is rejected instead of overwriting that change.
 - **Duplicate keys.** If a key is defined more than once, its effective value (the last definition) is shown and edited.
 - **Everything stays local.** The project list is stored in a SQLite database inside the application's data directory. No external service is contacted.
 
@@ -125,7 +129,7 @@ src/
 ├── main/       Main process: window, IPC, database, reading and writing .env files
 ├── preload/    Secure bridge between the main process and the interface
 ├── renderer/   Interface (HTML, TypeScript and styles)
-└── shared/     Shared types
+└── shared/     Shared types and the .env parser used by both processes
 ```
 
 ## Contributing

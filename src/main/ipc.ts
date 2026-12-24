@@ -2,17 +2,27 @@ import { ipcMain } from 'electron';
 import path from 'node:path';
 import type {
   EnvFileInfo,
+  EnvKeySuggestion,
+  EnvRawFile,
   EnvVariableTarget,
   EnvVariableView,
   NewProjectInput,
   ParsedEnv,
   Result,
   UpdateEnvVariableInput,
+  WriteEnvRawInput,
 } from '../shared/types';
 import * as db from './db';
 import { deleteEnv, getEnv, serializeEnv, setEnv } from './envEditor';
-import { readEnvFileContent, scanEnvFiles, validateProjectPath, writeEnvFileContent } from './envFiles';
-import { parseEnv } from './envParser';
+import {
+  ENV_TEMPLATE_FILE,
+  readEnvFileContent,
+  readEnvTemplate,
+  scanEnvFiles,
+  validateProjectPath,
+  writeEnvFileContent,
+} from './envFiles';
+import { parseEnv } from '../shared/envParser';
 
 const KEY_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
@@ -81,6 +91,27 @@ function mutateEnvFile(
   });
 }
 
+/** Claves de `.env.example` y de los demás .env del proyecto, sin repetir. */
+async function collectKeySuggestions(projectPath: string, currentFile: string): Promise<EnvKeySuggestion[]> {
+  const sources: { name: string; content: string }[] = [];
+
+  const template = await readEnvTemplate(projectPath);
+  if (template !== null) sources.push({ name: ENV_TEMPLATE_FILE, content: template });
+
+  const { envFiles } = await scanEnvFiles(projectPath);
+  for (const name of envFiles) {
+    if (name !== currentFile) sources.push({ name, content: await readEnvFileContent(projectPath, name) });
+  }
+
+  const suggestions = new Map<string, EnvKeySuggestion>();
+  for (const { name, content } of sources) {
+    for (const key of parseEnv(content).variables.keys()) {
+      if (!suggestions.has(key)) suggestions.set(key, { key, source: name });
+    }
+  }
+  return [...suggestions.values()];
+}
+
 export function registerIpcHandlers(): void {
   handle('projects:validatePath', (input: string) => validateProjectPath(String(input ?? '')));
 
@@ -118,6 +149,31 @@ export function registerIpcHandlers(): void {
   handle('env:read', async (projectId: number, fileName: string) => {
     const project = requireProject(Number(projectId));
     return toViews(parseEnv(await readEnvFileContent(project.path, String(fileName))));
+  });
+
+  handle('env:readRaw', async (projectId: number, fileName: string): Promise<EnvRawFile> => {
+    const project = requireProject(Number(projectId));
+    const name = String(fileName);
+    const content = await readEnvFileContent(project.path, name);
+    return { content, suggestions: await collectKeySuggestions(project.path, name) };
+  });
+
+  handle('env:writeRaw', (input: WriteEnvRawInput) => {
+    const project = requireProject(Number(input?.projectId));
+    const fileName = String(input?.fileName ?? '');
+    const content = String(input?.content ?? '');
+    const expected = String(input?.expectedContent ?? '');
+
+    return enqueue(path.join(project.path, fileName), async () => {
+      const current = await readEnvFileContent(project.path, fileName);
+      if (current !== expected) {
+        throw new Error(
+          'El archivo cambió en disco desde que se abrió. Copia tus cambios o pulsa "Descartar" para cargar la versión actual.',
+        );
+      }
+      if (content !== current) await writeEnvFileContent(project.path, fileName, content);
+      return toViews(parseEnv(content));
+    });
   });
 
   handle('env:update', (input: UpdateEnvVariableInput) =>
