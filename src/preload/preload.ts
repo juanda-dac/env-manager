@@ -1,7 +1,14 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { EnvManagerApi } from '../shared/types';
+import type { EnvManagerApi, UpdateStatus } from '../shared/types';
 
 const api: EnvManagerApi = {
+  getUpdateStatus: () => ipcRenderer.invoke('updater:getStatus'),
+  installUpdate: () => ipcRenderer.invoke('updater:install'),
+  onUpdateStatus: (listener) => {
+    const handler = (_event: Electron.IpcRendererEvent, status: UpdateStatus) => listener(status);
+    ipcRenderer.on('updater:status', handler);
+    return () => ipcRenderer.removeListener('updater:status', handler);
+  },
   validatePath: (path) => ipcRenderer.invoke('projects:validatePath', path),
   listProjects: () => ipcRenderer.invoke('projects:list'),
   createProject: (input) => ipcRenderer.invoke('projects:create', input),

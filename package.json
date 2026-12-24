@@ -74,6 +74,15 @@
       ],
       "category": "Development",
       "maintainer": "Env Manager <maintainer@example.com>"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "juanda-dac",
+      "repo": "env-manager",
+      "releaseType": "release"
     }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }
