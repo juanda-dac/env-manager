@@ -67,9 +67,20 @@ export interface EnvFileInfo {
   variableCount: number;
 }
 
+/** Estado de la actualización automática que se muestra en la interfaz. */
+export type UpdateStatus =
+  | { state: 'idle' }
+  | { state: 'downloading'; version?: string; percent: number }
+  | { state: 'downloaded'; version: string };
+
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
 export interface EnvManagerApi {
+  getUpdateStatus(): Promise<UpdateStatus>;
+  /** Reinicia la app instalando la actualización descargada. */
+  installUpdate(): Promise<Result<void>>;
+  /** Avisa de cada cambio de estado; devuelve la función para dejar de escuchar. */
+  onUpdateStatus(listener: (status: UpdateStatus) => void): () => void;
   validatePath(path: string): Promise<Result<PathValidation>>;
   listProjects(): Promise<Result<Project[]>>;
   createProject(input: NewProjectInput): Promise<Result<Project>>;

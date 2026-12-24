@@ -42,7 +42,8 @@ Repeated several times a day across many projects, that time adds up.
 - **Existing formatting is preserved.** Comments, blank lines, quotes, line endings and variable order are kept intact. In the variables view, only the line you change is modified; the text editor saves exactly what you write, keeping the file's line endings.
 - **Protection against external changes.** If a variable's value, or the file open in the text editor, changed on disk (for example, from your editor) after you opened it in Env Manager, the save is rejected instead of overwriting that change.
 - **Duplicate keys.** If a key is defined more than once, its effective value (the last definition) is shown and edited.
-- **Everything stays local.** The project list is stored in a SQLite database inside the application's data directory. No external service is contacted.
+- **Everything stays local.** The project list is stored in a SQLite database inside the application's data directory. Your projects and `.env` files are never sent anywhere.
+- **Automatic updates.** On startup and every 4 hours, the app checks this repository's GitHub Releases for a newer version. This is the only network request it makes. If there is one, it is downloaded in the background and a **Reiniciar y actualizar** (*Restart and update*) button appears; on Windows and AppImage it is also installed when you quit the app. On `.deb` installs, updating asks for your administrator password.
 
 ## Screenshots
 
